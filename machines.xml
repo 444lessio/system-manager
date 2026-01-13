@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<MachineList xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+             xsi:noNamespaceSchemaLocation="machine.xsd">
+    <Machine>
+        <Id>D-01</Id>
+        <City>Palermo</City>
+        <Address>Viale delle Scienze, Ed. 6</Address>
+        <Coordinates>
+            <Latitude>38.1052</Latitude>
+            <Longitude>13.3479</Longitude>
+        </Coordinates>
+        <Status>Active</Status>
+    </Machine>
+    <Machine>
+        <Id>D-02</Id>
+        <City>Milano</City>
+        <Address>Piazza del Duomo</Address>
+        <Coordinates>
+            <Latitude>45.4642</Latitude>
+            <Longitude>9.1900</Longitude>
+        </Coordinates>
+        <Status>Maintenance</Status>
+    </Machine>
+</MachineList>

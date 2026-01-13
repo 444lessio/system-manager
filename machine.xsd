@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+
+    <xs:element name="MachineList">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="Machine" maxOccurs="unbounded">
+                    <xs:complexType>
+                        <xs:sequence>
+                            <xs:element name="Id" type="xs:string"/>
+                            <xs:element name="City" type="xs:string"/>
+                            <xs:element name="Address" type="xs:string"/>
+                            
+                            <xs:element name="Coordinates">
+                                <xs:complexType>
+                                    <xs:sequence>
+                                        <xs:element name="Latitude" type="xs:double"/>
+                                        <xs:element name="Longitude" type="xs:double"/>
+                                    </xs:sequence>
+                                </xs:complexType>
+                            </xs:element>
+
+                            <xs:element name="Status">
+                                <xs:simpleType>
+                                    <xs:restriction base="xs:string">
+                                        <xs:enumeration value="Active"/>
+                                        <xs:enumeration value="Maintenance"/>
+                                        <xs:enumeration value="Broken"/>
+                                    </xs:restriction>
+                                </xs:simpleType>
+                            </xs:element>
+
+                        </xs:sequence>
+                    </xs:complexType>
+                </xs:element>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+</xs:schema>

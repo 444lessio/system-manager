@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Gestore di Sistema - BeanHub</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background-color: #f4f4f4; }
+        .container { display: flex; gap: 20px; }
+        .box { background: white; border: 1px solid #ccc; padding: 15px; width: 50%; box-shadow: 2px 2px 5px rgba(0,0,0,0.1); }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #007bff; color: white; }
+        
+        /* Stili bottoni specifici */
+        .btn-action { width: auto; padding: 5px 10px; border-radius: 4px; cursor: pointer; border: none; font-size: 0.9em; margin-right: 5px; }
+        .btn-edit { background-color: #ffc107; color: black; } /* Giallo */
+        .btn-del { background-color: #dc3545; color: white; } /* Rosso */
+        .btn-save { background-color: #28a745; color: white; width: 100%; padding: 8px; cursor: pointer; border: none; } /* Verde */
+
+        input, select { margin-bottom: 5px; padding: 5px; width: 95%; }
+        h2 { border-bottom: 2px solid #ddd; padding-bottom: 10px; }
+        a { text-decoration: none; }
+    </style>
+</head>
+<body>
+
+    <h1>☕ Dashboard Manager (Spring Boot)</h1>
+    <p><a href="/api/xml/staff" target="_blank">Download XML Attachees</a></p>
+
+    <div class="container">
+        <div class="box">
+            <h2>Distributors</h2>
+            
+            <h4>Add Distributor</h4>
+            <form action="/distributors/add" method="post" th:object="${newDistributor}">
+                <input type="text" name="id" placeholder="ID (es. D-100)" required>
+                <input type="text" name="city" placeholder="Città" required>
+                <input type="text" name="position" placeholder="Indirizzo" required>
+                <input type="number" step="any" name="latitude" placeholder="Latitudine" required>
+                <input type="number" step="any" name="longitude" placeholder="Longitudine" required>
+                <select name="status">
+                    <option value="Active">Active</option>
+                    <option value="Maintenance">On Maintenance</option>
+                    <option value="Broken">Broken</option>
+                </select>
+                <button type="submit" class="btn-save">Save and sync</button>
+            </form>
+
+            <h4>Current List</h4>
+            <table>
+                <thead>
+                    <tr><th>ID</th><th>City</th><th>State</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    <tr th:each="d : ${distributors}">
+                        <td th:text="${d.id}"></td>
+                        <td th:text="${d.city}"></td>
+                        <td th:text="${d.status}"></td>
+                        <td style="display: flex;">
+                            <a th:href="@{/dashboard/edit/{id}(id=${d.id})}">
+                                <button type="button" class="btn-action btn-edit">Edit</button>
+                            </a>
+
+                            <a th:href="@{/distributors/delete/{id}(id=${d.id})}">
+                                <button type="button" class="btn-action btn-del">Delete</button>
+                            </a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="box">
+            <h2>Maintenance Workers</h2>
+
+            <h4>New Attaché</h4>
+            <form action="/staff/add" method="post" th:object="${newStaff}">
+                <input type="text" name="name" placeholder="Name" required>
+                <input type="text" name="surname" placeholder="Surname" required>
+                <input type="email" name="email" placeholder="Email" required>
+                <button type="submit" class="btn-save">Add Attendant</button>
+            </form>
+
+            <h4>Maintenance Workers</h4>
+            <table>
+                <thead>
+                    <tr><th>Name</th><th>Email</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    <tr th:each="s : ${staffList}">
+                        <td th:text="${s.name} + ' ' + ${s.surname}"></td>
+                        <td th:text="${s.email}"></td>
+                        <td>
+                            <a th:href="@{/staff/delete/{id}(id=${s.id})}">
+                                <button type="button" class="btn-action btn-del">Fires</button>
+                            </a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</body>
+</html>

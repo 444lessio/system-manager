@@ -1,0 +1,4 @@
+com\beanhub\manager\SystemManagerApplication.class
+com\beanhub\manager\service\SyncService.class
+com\beanhub\manager\repository\DistributorRepository.class
+com\beanhub\manager\entity\Distributor.class

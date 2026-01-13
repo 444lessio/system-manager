@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Distributor Screen</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        
+        .disabled-machine {
+            opacity: 0.5;
+            pointer-events: none; 
+            filter: grayscale(100%);
+        }
+    </style>
+</head>
+<body class="bg-dark text-white">
+
+<div class="container text-center mt-5">
+    <h1>☕ BeanHub Distributor</h1>
+    <h3 class="text-secondary mb-4">ID: <span th:text="${machineId}">D-???</span></h3>
+    
+    <hr>
+
+    <div id="userPanel" class="p-3 border rounded bg-secondary">
+        <h4>User: <span id="userName" class="text-warning">Waiting...</span></h4>
+        <h2>Credit: <span id="userCredit">--.--</span> €</h2>
+    </div>
+
+    <hr>
+
+    <div id="drinksPanel" class="row mt-4 disabled-machine">
+        <div class="col-6 mb-3">
+            <button class="btn btn-primary w-100 py-3" onclick="buy(0.50)">☕ Coffee (0.50€)</button>
+        </div>
+        <div class="col-6 mb-3">
+            <button class="btn btn-warning w-100 py-3 text-dark" onclick="buy(1.20)">🥛 Cappuccino (1.20€)</button>
+        </div>
+        <div class="col-6 mb-3">
+            <button class="btn btn-info w-100 py-3 text-dark" onclick="buy(0.80)">🍵 Tè (0.80€)</button>
+        </div>
+        <div class="col-6 mb-3">
+            <button class="btn btn-danger w-100 py-3" onclick="buy(1.50)">🍫 Chocolate (1.50€)</button>
+        </div>
+    </div>
+
+    <div id="msgBox" class="alert mt-3" style="display:none;"></div>
+</div>
+
+<script>
+   
+    
+    const machineId = "[[${machineId}]]"; 
+    
+   
+    const SPRING_API_URL = "http://localhost:8081/api"; 
+    const IOT_API_URL = "http://localhost:8080/monitoring-service-1.0-SNAPSHOT/api";
+
+    let currentUserId = null;
+
+    console.log("Machine started:", machineId);
+
+    
+    function pollUserData() {
+        fetch(`${IOT_API_URL}/machine/${machineId}`)
+            .then(response => {
+                if (response.ok) return response.json();
+                throw new Error("Offline machine or server error");
+            })
+            .then(data => {
+               
+                const remoteId = data.userId || data.id || data.connectedUserId;
+                
+                if(remoteId) {
+                    currentUserId = remoteId;
+                    
+                    const remoteName = data.userName || data.currentUser || data.name || "Utente";
+                    
+                  
+                    const remoteCredit = (data.credit !== undefined) ? data.credit : 
+                                         (data.currentCredit !== undefined) ? data.currentCredit : 0.0;
+
+                    document.getElementById('userName').innerText = remoteName;
+                    document.getElementById('userName').className = "text-success fw-bold";
+                    document.getElementById('userCredit').innerText = Number(remoteCredit).toFixed(2);
+                    
+                    
+                    document.getElementById('drinksPanel').classList.remove('disabled-machine');
+                } else {
+                    
+                    resetMachine();
+                }
+            })
+            .catch(err => {
+                
+                resetMachine();
+            });
+    }
+
+    function resetMachine() {
+        if(currentUserId !== null) {
+            console.log("Disconnected user.");
+        }
+        currentUserId = null;
+        document.getElementById('userName').innerText = "Waiting for connection...";
+        document.getElementById('userName').className = "text-warning";
+        document.getElementById('userCredit').innerText = "--.--";
+        document.getElementById('drinksPanel').classList.add('disabled-machine');
+    }
+
+
+    function buy(price) {
+        if (!currentUserId) return; 
+
+        console.log(`Attempted purchase: User ${currentUserId}, Price ${price}`);
+
+        fetch(`${SPRING_API_URL}/purchase?userId=${currentUserId}&price=${price}`, {
+            method: 'POST'
+        })
+        .then(async response => {
+            const text = await response.text();
+            const msgBox = document.getElementById('msgBox');
+            msgBox.style.display = 'block';
+
+            if (response.ok) {
+                msgBox.className = 'alert alert-success';
+                msgBox.innerText = "✅ " + text;
+               
+                setTimeout(pollUserData, 500); 
+            } else {
+                msgBox.className = 'alert alert-danger';
+                msgBox.innerText = "❌ " + text;
+            }
+            
+            setTimeout(() => { msgBox.style.display = 'none'; }, 3000);
+        })
+        .catch(err => {
+            alert("Spring Boot Communication Error");
+            console.error(err);
+        });
+    }
+
+    
+    function sendHeartbeat() {
+        fetch(`${IOT_API_URL}/monitoring/heartbeat/${machineId}`, { method: 'POST' })
+            .catch(err => console.error("Heartbeat fail:", err));
+    }
+
+    
+    setInterval(pollUserData, 1000);   
+    setInterval(sendHeartbeat, 60000); 
+
+    pollUserData();
+    sendHeartbeat();
+</script>
+
+</body>
+</html>

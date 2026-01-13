@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Client area - BeanHub</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .hidden { display: none !important; }
+        body { background-color: #f8f9fa; }
+        .card { border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-dark bg-primary mb-4">
+    <div class="container">
+        <span class="navbar-brand mb-0 h1">☕ BeanHub</span>
+        <form th:action="@{/logout}" method="post" class="d-flex">
+            <button class="btn btn-outline-light btn-sm" type="submit">LogOut</button>
+        </form>
+    </div>
+</nav>
+
+<div class="container">
+
+    <input type="hidden" id="currentUserId" th:value="${user.id}">
+    <input type="hidden" id="currentUserName" th:value="${user.name}">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Hi, <span class="text-primary" th:text="${user.name} + ' ' + ${user.surname}">User</span>! 👋</h2>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card text-white bg-dark mb-3">
+                <div class="card-header">Your credit</div>
+                <div class="card-body text-center">
+                    <h1 class="display-4"><span id="dashCredit" th:text="${user.credit}">0.00</span> €</h1>
+                    
+                    <div class="input-group mt-4">
+                        <select class="form-select" id="topUpAmount">
+                            <option value="2.00">2.00 €</option>
+                            <option value="5.00">5.00 €</option>
+                            <option value="10.00">10.00 €</option>
+                        </select>
+                        <button class="btn btn-success" onclick="doTopUp()">Recharge (+)</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card mb-3 shadow-sm border-primary">
+                <div class="card-header bg-primary text-white">Connect to Distributor ☕</div>
+                <div class="card-body text-center">
+                    
+                    <div id="machineDisconnectedState">
+                        <p class="text-muted">Enter the number you see on the distributor screen.</p>
+                        <div class="input-group mb-3">
+                            <span class="input-group-text">ID</span>
+                            <input type="text" id="machineIdInput" class="form-control text-center fw-bold" placeholder="Es. D-01" value="D-01">
+                        </div>
+                        <button class="btn btn-primary w-100 py-2" onclick="connectToMachine()">Connect Now</button>
+                    </div>
+
+                    <div id="machineConnectedState" class="hidden">
+                        <h3 class="text-success mb-3">Connected!</h3>
+                        <p class="fs-5">You are connected to: <strong id="connectedMachineIdDisplay">--</strong></p>
+                        <div class="alert alert-info small">
+                            Now you can select the drink directly on the <strong>Distributor Display</strong>.
+                        </div>
+                        <button class="btn btn-danger w-100 mt-2" onclick="disconnectFromMachine()">Disconnect</button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    
+    const MONITORING_API_URL = "http://localhost:8080/monitoring-service-1.0-SNAPSHOT/api/machine";
+    let currentConnectedMachineId = null;
+
+
+    function refreshCredit() {
+        const userId = document.getElementById('currentUserId').value;
+        fetch('/api/user-info?userId=' + userId)
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('dashCredit').innerText = data.credit.toFixed(2);
+            });
+    }
+
+   
+    function doTopUp() {
+        const userId = document.getElementById('currentUserId').value;
+        const amount = document.getElementById('topUpAmount').value;
+
+       
+        fetch(`/api/topup?userId=${userId}&amount=${amount}`, { method: 'POST' })
+            .then(async res => {
+                if(res.ok) {
+                    alert("Charging done!");
+                    refreshCredit();
+                } else {
+                    alert("Reload error");
+                }
+            });
+    }
+
+    
+    function buyProduct(price) {
+        const userId = document.getElementById('currentUserId').value;
+        fetch(`/api/purchase?userId=${userId}&price=${price}`, { method: 'POST' })
+        .then(async response => {
+            const text = await response.text();
+            if (response.ok) {
+                alert("✅ " + text);
+                refreshCredit();
+            } else {
+                alert("❌ " + text);
+            }
+        });
+    }
+
+   
+
+    function connectToMachine() {
+        const machineId = document.getElementById('machineIdInput').value;
+        const userId = document.getElementById('currentUserId').value; 
+        const userName = document.getElementById('currentUserName').value; 
+        
+        
+        const userCredit = parseFloat(document.getElementById('dashCredit').innerText);
+
+        if(!machineId) return alert("Enter Distributor ID!");
+
+        
+        fetch(`${MONITORING_API_URL}/${machineId}/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                userId: userId,      
+                userName: userName,  
+                credit: userCredit   
+            })
+        })
+        .then(res => {
+            if(res.ok) {
+                currentConnectedMachineId = machineId;
+                
+                document.getElementById('machineDisconnectedState').classList.add('hidden');
+                document.getElementById('machineConnectedState').classList.remove('hidden');
+                document.getElementById('connectedMachineIdDisplay').innerText = machineId;
+            } else {
+                alert("Unable to connect. Check machine ID or if it is on.");
+            }
+        })
+        .catch(err => alert("IoT Server Connection Error: " + err));
+    }
+
+    function disconnectFromMachine() {
+        if(!currentConnectedMachineId) return;
+
+        fetch(`${MONITORING_API_URL}/${currentConnectedMachineId}/logout`, {
+            method: 'POST'
+        })
+        .then(res => {
+            currentConnectedMachineId = null;
+            document.getElementById('machineConnectedState').classList.add('hidden');
+            document.getElementById('machineDisconnectedState').classList.remove('hidden');
+        })
+        .catch(err => console.error(err));
+    }
+</script>
+
+</body>
+</html>

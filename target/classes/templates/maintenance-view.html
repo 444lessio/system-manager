@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>BeanHub - Technical area</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #121212; color: #e0e0e0; }
+        .card-machine {
+            background-color: #1e1e1e; border: 1px solid #333;
+            transition: transform 0.2s; color: white;
+        }
+        .card-machine:hover { transform: translateY(-5px); border-color: #ffc107; }
+        .status-badge { font-size: 0.8rem; padding: 5px 10px; border-radius: 20px; }
+        .bg-active { background-color: #198754; }
+        .bg-maintenance { background-color: #ffc107; color: #000; }
+        .bg-broken { background-color: #dc3545; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark bg-dark border-bottom border-warning mb-4">
+    <div class="container">
+        <span class="navbar-brand mb-0 h1"><i class="fa-solid fa-screwdriver-wrench me-2"></i>Maintenance area</span>
+        <a href="/admin/monitor" class="btn btn-sm btn-outline-warning">Back to Monitoring</a>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3>Distributor Management</h3>
+            <p class="text-muted">Technical interventions on active units.</p>
+        </div>
+        <button class="btn btn-outline-light btn-sm" onclick="location.reload()">
+            <i class="fa-solid fa-rotate"></i> Update List
+        </button>
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+        <div class="col" th:each="d : ${distributors}">
+            <div class="card card-machine h-100 shadow-sm" th:id="'card-' + ${d.id}">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h5 class="card-title m-0" th:text="${d.id}">D-01</h5>
+                        <span th:id="'badge-' + ${d.id}" 
+                              th:class="'status-badge ' + ${d.status == 'attivo' ? 'bg-active' : (d.status == 'in manutenzione' ? 'bg-maintenance' : 'bg-broken')}"
+                              th:text="${#strings.toUpperCase(d.status)}">Active</span>
+                    </div>
+                    
+                    <p class="mb-1"><i class="fa-solid fa-location-dot me-2 text-warning"></i><span th:text="${d.city}">Milano</span></p>
+                    
+                    <p class="small text-muted">last signal: 
+                        <span th:text="${d.lastHeartbeat != null ? #temporals.format(d.lastHeartbeat, 'HH:mm:ss') : 'N/A'}">--:--</span>
+                    </p>
+                    
+                    <hr class="border-secondary">
+                    
+                    <div class="d-grid gap-2">
+                        <button type="button" class="btn btn-sm btn-success" 
+                                th:onclick="updateStatus([[${d.id}]], 'attivo')">
+                            <i class="fa-solid fa-check me-1"></i> Attiva
+                        </button>
+                        <button type="button" class="btn btn-sm btn-warning" 
+                                th:onclick="updateStatus([[${d.id}]], 'in manutenzione')">
+                            <i class="fa-solid fa-gear me-1"></i> Manutenzione
+                        </button>
+                        <button type="button" class="btn btn-sm btn-danger" 
+                                th:onclick="updateStatus([[${d.id}]], 'guasto')">
+                            <i class="fa-solid fa-triangle-exclamation me-1"></i> Segnala Guasto
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function updateStatus(id, newStatus) {
+        const badge = document.getElementById('badge-' + id);
+        const originalText = badge.innerText;
+        badge.innerText = "ATTENDI...";
+
+        fetch(`/maintenance/updateStatus?id=${id}&newStatus=${newStatus}`, {
+            method: 'POST'
+        })
+        .then(response => {
+            if (response.ok) {
+                badge.innerText = newStatus.toUpperCase();
+                badge.classList.remove('bg-active', 'bg-maintenance', 'bg-broken');
+                if (newStatus === 'attivo') badge.classList.add('bg-active');
+                else if (newStatus === 'in manutenzione') badge.classList.add('bg-maintenance');
+                else if (newStatus === 'guasto') badge.classList.add('bg-broken');
+            } else {
+                badge.innerText = originalText;
+                alert("Errore durante l'aggiornamento.");
+            }
+        })
+        .catch(error => {
+            badge.innerText = originalText;
+            alert("Errore di connessione.");
+        });
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+Registrazione Cliente: http://localhost:8081/register V
+Login Cliente: http://localhost:8081/login V
+Dashboard Cliente: http://localhost:8081/client/home V 
+Distributore Default: http://localhost:8081/distributore/D-01 V
+Distributore dinamico: http://localhost:8081/distributor V
+Area Manutenzione: http://localhost:8081/addetto V 
+Dashboard Gestore: http://localhost:8081/dashboard V
+Monitoraggio: http://localhost:8081/admin/monitor V
